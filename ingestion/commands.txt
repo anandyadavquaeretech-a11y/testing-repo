@@ -1,0 +1,60 @@
+# Useful Commands & Credentials
+
+## Credentials
+### PostgreSQL
+- **Host**: localhost (or `db` if inside docker)
+- **Port**: 5432
+- **Database**: rabbit_ingestion
+- **User**: rabbit_user
+- **Password**: rabbit_password
+- **URL**: postgresql://rabbit_user:rabbit_password@localhost:5432/rabbit_ingestion
+
+### RabbitMQ
+- **Management UI**: http://localhost:15672
+- **AMQP URL**: amqp://rabbit_user:rabbit_password@localhost:5672/
+- **User**: rabbit_user
+- **Password**: rabbit_password
+
+---
+
+## Commands to Connect
+
+### Start Webhook Forwarder (ngrok)
+# Log in to dashboard.ngrok.com, go to Domains to get your free static domain.
+ngrok http --domain=outrank-corset-pushchair.ngrok-free.dev 8000
+
+### Connect to PostgreSQL via CLI
+docker exec -it rabbit_postgres psql -U rabbit_user -d rabbit_ingestion
+
+### Start Application
+docker compose up --build -d
+
+### View App Logs
+docker compose logs -f app
+
+---
+
+## SQL Prompt to Create Tables
+When connected to the PostgreSQL database, run the following SQL prompt to create the tables manually (the app will also create them automatically via SQLAlchemy on startup):
+
+```sql
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+CREATE TABLE IF NOT EXISTS repositories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS events (
+    id UUID PRIMARY KEY,
+    repo_id UUID REFERENCES repositories(id),
+    source TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    action TEXT,
+    payload JSONB NOT NULL,
+    status TEXT NOT NULL,
+    received_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+);
+```
