@@ -1,54 +1,66 @@
-# Useful Commands & Credentials
+# Rabbit Ingestion Pipeline - Commands & Credentials
 
-## Credentials
-### PostgreSQL
-- **Host**: localhost (or `db` if inside docker)
-- **Port**: 5432
-- **Database**: rabbit_ingestion
-- **User**: rabbit_user
-- **Password**: rabbit_password
-- **URL**: postgresql://rabbit_user:rabbit_password@localhost:5432/rabbit_ingestion
+## 🔐 Credentials & Connections
 
-### RabbitMQ
-- **Management UI**: http://localhost:15672
-- **AMQP URL**: amqp://rabbit_user:rabbit_password@localhost:5672/
-- **User**: rabbit_user
-- **Password**: rabbit_password
+### 🐘 PostgreSQL
+- **Host**: `localhost` (or `db` if inside docker network)
+- **Port**: `5432`
+- **Database**: `rabbit_ingestion`
+- **User**: `rabbit_user`
+- **Password**: `rabbit_password`
+- **Connection URL**: `postgresql://rabbit_user:rabbit_password@localhost:5432/rabbit_ingestion`
+
+### 🐇 RabbitMQ
+- **Management UI**: [http://localhost:15672](http://localhost:15672)
+- **AMQP URL**: `amqp://rabbit_user:rabbit_password@localhost:5672/`
+- **User**: `rabbit_user`
+- **Password**: `rabbit_password`
 
 ---
 
-## Commands to Connect
+## 🚀 Quick Start Commands
 
-### Start Webhook Forwarder (ngrok)
-# Log in to dashboard.ngrok.com, go to Domains to get your free static domain.
-ngrok http --domain=outrank-corset-pushchair.ngrok-free.dev 8000
-
-### Connect to PostgreSQL via CLI
-docker exec -it rabbit_postgres psql -U rabbit_user -d rabbit_ingestion
-
-### Start Application
+### 1. Start the Application Stack
+Build and start the PostgreSQL database, RabbitMQ, and FastAPI application:
+```bash
 docker compose up --build -d
+```
 
-### View App Logs
+### 2. View Application Logs
+```bash
 docker compose logs -f app
+```
+
+### 3. Expose Webhook via ngrok
+To receive GitHub webhooks locally, expose port 8000. 
+*(Note: Log in to dashboard.ngrok.com and go to Domains to get your free static domain)*
+```bash
+ngrok http --domain=outrank-corset-pushchair.ngrok-free.dev 8000
+```
+
+### 4. Connect to PostgreSQL via CLI
+Inspect the database manually:
+```bash
+docker exec -it rabbit_postgres psql -U rabbit_user -d rabbit_ingestion
+```
 
 ---
 
-## SQL Prompt to Create Tables
-When connected to the PostgreSQL database, run the following SQL prompt to create the tables manually (the app will also create them automatically via SQLAlchemy on startup):
+## 💾 Database Schema (Reference)
+The application will automatically create these tables via SQLAlchemy on startup, but here is the raw SQL for reference:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE IF NOT EXISTS repositories (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    name TEXT NOT NULL,
+    name TEXT NOT NULL UNIQUE,
     provider TEXT NOT NULL,
     created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS events (
-    id UUID PRIMARY KEY,
+    id UUID PRIMARY KEY, -- GitHub Delivery UUID
     repo_id UUID REFERENCES repositories(id),
     source TEXT NOT NULL,
     event_type TEXT NOT NULL,
